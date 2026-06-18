@@ -1,8 +1,31 @@
-/*
+.pug-wireframe-container {
+	margin: 0;
+}
 
-This CSS file will be included with your plugin, and
-available in the app when your plugin is enabled.
+.pug-wireframe-frame {
+	display: block;
+	width: 100%;
+	border: none;
+	background: transparent;
+	color-scheme: light dark;
+}
 
-If your plugin does not need CSS, delete this file.
+.pug-wireframe-error {
+	padding: 0.75em 1em;
+	border-radius: var(--radius-s);
+	background: var(--background-secondary);
+	border: 1px solid var(--background-modifier-error-rgb, var(--text-error));
+	color: var(--text-error);
+}
 
-*/
+.pug-wireframe-error pre {
+	margin: 0.5em 0 0;
+	white-space: pre-wrap;
+	word-break: break-word;
+	font-size: var(--font-smaller);
+}
+
+.pug-wireframe-settings-textarea {
+	width: 100%;
+	font-family: var(--font-monospace);
+}

@@ -1,98 +1,77 @@
 import {
-	Editor,
-	MarkdownView,
-	MarkdownFileInfo,
-	Modal,
-	Notice,
+	MarkdownPostProcessorContext,
+	MarkdownRenderChild,
 	Plugin,
 } from 'obsidian';
 import {
 	DEFAULT_SETTINGS,
-	MyPluginSettings,
-	SampleSettingTab,
+	PugWireframeSettings,
+	PugWireframeSettingTab,
 } from './settings';
+import { CODE_BLOCK_LANG } from './constants';
+import { preloadIncludes } from './pug/includes';
+import { renderPug } from './pug/compile';
+import { createPreviewIframe } from './render/iframe';
 
-// Remember to rename these classes and interfaces!
-
-export default class MyPlugin extends Plugin {
-	settings!: MyPluginSettings;
+export default class PugWireframePlugin extends Plugin {
+	settings!: PugWireframeSettings;
 
 	async onload() {
 		await this.loadSettings();
+		this.addSettingTab(new PugWireframeSettingTab(this.app, this));
 
-		// This creates an icon in the left ribbon.
-		this.addRibbonIcon('dice', 'Sample', (_evt: MouseEvent) => {
-			// Called when the user clicks the icon.
-			new Notice('This is a notice!');
-		});
-
-		// This adds a status bar item to the bottom of the app. Does not work on mobile apps.
-		const statusBarItemEl = this.addStatusBarItem();
-		statusBarItemEl.setText('Status bar text');
-
-		// This adds a simple command that can be triggered anywhere
-		this.addCommand({
-			id: 'open-modal-simple',
-			name: 'Open modal (simple)',
-			callback: () => {
-				new SampleModal(this.app).open();
-			},
-		});
-		// This adds an editor command that can perform some operation on the current editor instance
-		this.addCommand({
-			id: 'replace-selected',
-			name: 'Replace selected content',
-			editorCallback: (
-				editor: Editor,
-				_ctx: MarkdownView | MarkdownFileInfo,
-			) => {
-				editor.replaceSelection('Sample editor command');
-			},
-		});
-		// This adds a complex command that can check whether the current state of the app allows execution of the command
-		this.addCommand({
-			id: 'open-modal-complex',
-			name: 'Open modal (complex)',
-			checkCallback: (checking: boolean) => {
-				// Conditions to check
-				const markdownView =
-					this.app.workspace.getActiveViewOfType(MarkdownView);
-				if (markdownView) {
-					// If checking is true, we're simply "checking" if the command can be run.
-					// If checking is false, then we want to actually perform the operation.
-					if (!checking) {
-						new SampleModal(this.app).open();
-					}
-
-					// This command will only show up in Command Palette when the check function returns true
-					return true;
-				}
-				return false;
-			},
-		});
-
-		// This adds a settings tab so the user can configure various aspects of the plugin
-		this.addSettingTab(new SampleSettingTab(this.app, this));
-
-		// If the plugin hooks up any global DOM events (on parts of the app that doesn't belong to this plugin)
-		// Using this function will automatically remove the event listener when this plugin is disabled.
-		this.registerDomEvent(activeDocument, 'click', (_evt: MouseEvent) => {
-			new Notice('Click');
-		});
-
-		// When registering intervals, this function will automatically clear the interval when the plugin is disabled.
-		this.registerInterval(
-			window.setInterval(() => console.log('setInterval'), 5 * 60 * 1000),
+		this.registerMarkdownCodeBlockProcessor(
+			CODE_BLOCK_LANG,
+			(source, el, ctx) => this.renderBlock(source, el, ctx),
 		);
 	}
 
 	onunload() {}
 
+	private async renderBlock(
+		source: string,
+		el: HTMLElement,
+		ctx: MarkdownPostProcessorContext,
+	): Promise<void> {
+		el.empty();
+		el.addClass('pug-wireframe-container');
+		try {
+			const files = await preloadIncludes(
+				this.app,
+				source,
+				ctx.sourcePath,
+			);
+			const html = renderPug(source, ctx.sourcePath, files);
+			const dark =
+				this.settings.syncTheme &&
+				activeDocument.body.classList.contains('theme-dark');
+
+			const { iframe, dispose } = createPreviewIframe({
+				html,
+				dark,
+				headHtml: this.settings.customHeadHtml,
+				customCss: this.settings.customCss,
+			});
+			el.appendChild(iframe);
+			ctx.addChild(new PreviewChild(el, dispose));
+		} catch (error) {
+			this.renderError(el, error);
+		}
+	}
+
+	private renderError(el: HTMLElement, error: unknown): void {
+		const message =
+			error instanceof Error ? error.message : String(error);
+		const box = el.createDiv({ cls: 'pug-wireframe-error' });
+		box.createEl('strong', { text: 'Pug render error' });
+		box.createEl('pre', { text: message });
+	}
+
 	async loadSettings() {
 		this.settings = Object.assign(
 			{},
 			DEFAULT_SETTINGS,
-			(await this.loadData()) as Partial<MyPluginSettings>,
+			(await this.loadData()) as Partial<PugWireframeSettings>,
 		);
 	}
 
@@ -101,14 +80,16 @@ export default class MyPlugin extends Plugin {
 	}
 }
 
-class SampleModal extends Modal {
-	onOpen() {
-		const { contentEl } = this;
-		contentEl.setText('Woah!');
+/** Removes the iframe's resize listener when the rendered block is torn down. */
+class PreviewChild extends MarkdownRenderChild {
+	constructor(
+		containerEl: HTMLElement,
+		private readonly dispose: () => void,
+	) {
+		super(containerEl);
 	}
 
-	onClose() {
-		const { contentEl } = this;
-		contentEl.empty();
+	onunload(): void {
+		this.dispose();
 	}
 }

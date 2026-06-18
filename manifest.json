@@ -1,11 +1,9 @@
 {
-	"id": "sample-plugin",
-	"name": "Sample Plugin",
+	"id": "obisidian-pug-wireframe",
+	"name": "Pug wireframe",
 	"version": "1.0.0",
 	"minAppVersion": "1.0.0",
-	"description": "Demonstrates some of the capabilities of the Obsidian API.",
-	"author": "Obsidian",
-	"authorUrl": "https://obsidian.md",
-	"fundingUrl": "https://obsidian.md/pricing",
+	"description": "Render pug code blocks as TailwindCSS-styled UI wireframes in isolated previews.",
+	"author": "kanghyunlee",
 	"isDesktopOnly": false
 }
