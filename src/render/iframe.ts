@@ -1,4 +1,5 @@
 import { tailwindBrowserSource } from './tailwind-engine';
+import { WIREFRAME_THEME_CSS } from './wireframe-theme';
 
 export interface PreviewOptions {
 	/** Rendered HTML from pug, placed inside the iframe body. */
@@ -21,9 +22,9 @@ function safeForInlineScript(js: string): string {
 function buildSrcdoc(token: string, opts: PreviewOptions): string {
 	const rootClass = opts.dark ? 'dark' : '';
 	const scheme = opts.dark ? 'dark' : 'light';
-	const customCss = opts.customCss.trim()
-		? `<style type="text/tailwindcss">${opts.customCss}</style>`
-		: '';
+	// Built-in wireframe theme first, then user overrides. Kept in one
+	// text/tailwindcss block so the engine compiles them together.
+	const themeCss = `<style type="text/tailwindcss">${WIREFRAME_THEME_CSS}\n${opts.customCss}</style>`;
 	const resizeScript = `
 (function () {
 	var id = ${JSON.stringify(token)};
@@ -43,7 +44,7 @@ function buildSrcdoc(token: string, opts: PreviewOptions): string {
 <meta charset="utf-8">
 <meta name="color-scheme" content="${scheme}">
 <style>html,body{margin:0;padding:0;}</style>
-${customCss}
+${themeCss}
 ${opts.headHtml}
 <script>${safeForInlineScript(tailwindBrowserSource)}</script>
 </head>

@@ -45,7 +45,7 @@ export class PugWireframeSettingTab extends PluginSettingTab {
 		new Setting(containerEl)
 			.setName('Custom tailwind CSS')
 			.setDesc(
-				'Injected into a text/tailwindcss block. Use for @theme, @import, or custom utilities.',
+				'Appended after the built-in wireframe theme. Override tokens like --color-ink or add @utility rules.',
 			)
 			.addTextArea((text) => {
 				text.setPlaceholder('@theme {\n  --color-brand: #4f46e5;\n}')
